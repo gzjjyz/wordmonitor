@@ -80,23 +80,25 @@ func (m *_CsjxMonitor) textCheck(platform, scene, content string) (Ret, error) {
 		SetFormData(formData).
 		Post(_csjxTextCheckApiUrl)
 	if err != nil {
-		return Failed, err
+		return Failed, fmt.Errorf("请求失败：formData=%v err=%v", formData, err)
 	}
 
+	body := string(response.Body())
 	retJson, err := simplejson.NewJson(response.Body())
 	if err != nil {
-		return Failed, err
+		return Failed, fmt.Errorf("返回数据失败：formData=%v, err=%v, retJson=%s", formData, err, body)
 	}
 	if code := retJson.Get("code").MustInt(0); code != 1 {
-		return Failed, fmt.Errorf("屏蔽字检测请求失败:code:%d,msg:%s", code, retJson.Get("msg").MustString())
+		return Failed, fmt.Errorf("屏蔽字检测请求失败:code:%d,msg:%s,formData=%v,retJson=%s",
+			code, retJson.Get("msg").MustString(), formData, body)
 	}
 
 	data := retJson.Get("data")
 	if data.Get("passed").MustBool() {
 		return Success, nil
 	}
-	return Failed, fmt.Errorf("检测不通过:content:%s,msg:%v", content,
-		retJson.Get("msg").MustString())
+	return Failed, fmt.Errorf("检测不通过:content:%s,msg:%v,formData=%v,retJson=%s", content,
+		retJson.Get("msg").MustString(), formData, body)
 }
 
 // chatMonitor 聊天监控，sign = md5(user_id + game_id + timestamp + login_key)
@@ -135,23 +137,25 @@ func (m *_CsjxMonitor) chatMonitor(data *CommonData) (Ret, error) {
 		SetFormData(formData).
 		Post(_csjxChatMonitorApiUrl)
 	if err != nil {
-		return Failed, err
+		return Failed, fmt.Errorf("请求失败：formData=%v err=%v", formData, err)
 	}
 
+	body := string(response.Body())
 	retJson, err := simplejson.NewJson(response.Body())
 	if err != nil {
-		return Failed, err
+		return Failed, fmt.Errorf("返回数据失败：formData=%v, err=%v, retJson=%s", formData, err, body)
 	}
 	if code := retJson.Get("code").MustInt(0); code != 1 {
-		return Failed, fmt.Errorf("聊天监控请求失败:code:%d,msg:%s", code, retJson.Get("msg").MustString())
+		return Failed, fmt.Errorf("聊天监控请求失败:code:%d,msg:%s,formData=%v,retJson=%s",
+			code, retJson.Get("msg").MustString(), formData, body)
 	}
 
 	result := retJson.Get("data").Get("platform_result")
 	if result.Get("pass").MustBool() {
 		return Success, nil
 	}
-	return Failed, fmt.Errorf("检测不通过:content:%s,message:%s", data.Content,
-		result.Get("message").MustString())
+	return Failed, fmt.Errorf("检测不通过:content:%s,message:%s,formData=%v,retJson=%s", data.Content,
+		result.Get("message").MustString(), formData, body)
 }
 
 var _csjxNameSceneRef = map[uint32]string{
