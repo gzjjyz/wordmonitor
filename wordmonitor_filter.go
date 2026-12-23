@@ -26,6 +26,10 @@ type filterReq struct {
 	DenyEmoji bool     `json:"deny_emoji,omitempty"`
 }
 
+type filterResp struct {
+	Words []string `json:"words"`
+}
+
 type filterErrResp struct {
 	Error string `json:"error"`
 }
@@ -64,6 +68,14 @@ func (m *FilterMonitor) check(project, content string, denyEmoji bool) (Ret, err
 			return Failed, fmt.Errorf("filter check failed, status=%d error=%s", resp.StatusCode(), errResp.Error)
 		}
 		return Failed, fmt.Errorf("filter check failed, status=%d body=%s", resp.StatusCode(), resp.String())
+	}
+
+	var ret filterResp
+	if err = json.Unmarshal(resp.Body(), &ret); err != nil {
+		return Failed, fmt.Errorf("filter check failed, status=%d body=%s err=%v", resp.StatusCode(), resp.String(), err)
+	}
+	if len(ret.Words) > 0 && ret.Words[0] == "" {
+		return Failed, nil
 	}
 	return Success, nil
 }
